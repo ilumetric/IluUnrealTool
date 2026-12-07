@@ -6,6 +6,9 @@
 ## [Unreleased]
 
 ### Добавлено
+- `IluBlueprintToolset.SetVariableMetadata` / `GetVariableMetadata` — метаданные переменной Blueprint (подсказка `tooltip`,
+  диапазон `ClampMin`/`ClampMax`, ползунок `UIMin`/`UIMax`, `Units` и др.) и `IluBlueprintToolset.SetFunctionMetadata` —
+  Call In Editor, описание и категория функции или custom event: штатный `BlueprintTools` этого не умеет.
 - MCP-тулсет `IluUnrealToolAgent.IluAssetToolset`: `ImportFile` — импорт файла любого формата, который умеет редактор
   (USD через Interchange, FBX, glTF, текстуры), с настройками по умолчанию и без диалога (`UAssetImportTask`);
   штатный `StaticMeshTools.import_file` берёт только FBX и OBJ.

@@ -7,6 +7,7 @@
 #include "Engine/UserDefinedEnum.h"
 #include "Factories/EnumFactory.h"
 #include "IAssetTools.h"
+#include "K2Node_CustomEvent.h"
 #include "Kismet2/BlueprintEditorUtils.h"
 #include "Kismet2/EnumEditorUtils.h"
 #include "Misc/ConfigCacheIni.h"
@@ -305,4 +306,130 @@ FString UIluBlueprintToolset::SetVariableType(UBlueprint* Blueprint, FName Varia
 	UE_LOG(LogIluUnrealTool, Log, TEXT("%s: переменная «%s» → %s."), *Blueprint->GetName(), *VariableName.ToString(), *Type);
 	return FString::Printf(TEXT("OK: %s.%s is now %s. Compile and save the Blueprint; instance values of this variable were reset."),
 		*Blueprint->GetName(), *VariableName.ToString(), *Type);
+}
+
+FString UIluBlueprintToolset::SetVariableMetadata(UBlueprint* Blueprint, FName VariableName, FName Key, const FString& Value)
+{
+	if (!Blueprint)
+	{
+		return TEXT("Error: Blueprint is null.");
+	}
+	if (Key.IsNone())
+	{
+		return TEXT("Error: Key is empty.");
+	}
+	if (FBlueprintEditorUtils::FindNewVariableIndex(Blueprint, VariableName) == INDEX_NONE)
+	{
+		return FString::Printf(TEXT("Error: %s has no member variable '%s' (inherited and local variables are not supported)."),
+			*Blueprint->GetName(), *VariableName.ToString());
+	}
+
+	if (Value.IsEmpty())
+	{
+		FBlueprintEditorUtils::RemoveBlueprintVariableMetaData(Blueprint, VariableName, nullptr, Key);
+	}
+	else
+	{
+		FBlueprintEditorUtils::SetBlueprintVariableMetaData(Blueprint, VariableName, nullptr, Key, Value);
+	}
+	FBlueprintEditorUtils::MarkBlueprintAsModified(Blueprint);
+
+	UE_LOG(LogIluUnrealTool, Log, TEXT("%s: переменная «%s», метаданные %s = «%s»."), *Blueprint->GetName(), *VariableName.ToString(),
+		*Key.ToString(), *Value);
+	return Value.IsEmpty()
+		? FString::Printf(TEXT("OK: %s.%s: removed '%s'. Compile and save the Blueprint."), *Blueprint->GetName(), *VariableName.ToString(), *Key.ToString())
+		: FString::Printf(TEXT("OK: %s.%s: %s = %s. Compile and save the Blueprint."), *Blueprint->GetName(), *VariableName.ToString(), *Key.ToString(), *Value);
+}
+
+FString UIluBlueprintToolset::GetVariableMetadata(UBlueprint* Blueprint, FName VariableName)
+{
+	if (!Blueprint)
+	{
+		return TEXT("Error: Blueprint is null.");
+	}
+	const int32 VarIndex = FBlueprintEditorUtils::FindNewVariableIndex(Blueprint, VariableName);
+	if (VarIndex == INDEX_NONE)
+	{
+		return FString::Printf(TEXT("Error: %s has no member variable '%s' (inherited and local variables are not supported)."),
+			*Blueprint->GetName(), *VariableName.ToString());
+	}
+
+	const FBPVariableDescription& Variable = Blueprint->NewVariables[VarIndex];
+	TArray<FString> Parts;
+	for (const FBPVariableMetaDataEntry& Entry : Variable.MetaDataArray)
+	{
+		Parts.Add(FString::Printf(TEXT("%s = %s"), *Entry.DataKey.ToString(), *Entry.DataValue));
+	}
+	return FString::Printf(TEXT("OK: %s.%s, category '%s', %d entries: %s"), *Blueprint->GetName(), *VariableName.ToString(),
+		*Variable.Category.ToString(), Parts.Num(), *FString::Join(Parts, TEXT("; ")));
+}
+
+FString UIluBlueprintToolset::SetFunctionMetadata(UBlueprint* Blueprint, FName FunctionName, bool bCallInEditor, const FString& Description, const FString& Category)
+{
+	if (!Blueprint)
+	{
+		return TEXT("Error: Blueprint is null.");
+	}
+
+	const TCHAR* Kind = nullptr;
+	FKismetUserDeclaredFunctionMetadata* MetaData = nullptr;
+
+	for (UEdGraph* Graph : Blueprint->FunctionGraphs)
+	{
+		if (Graph && Graph->GetFName() == FunctionName)
+		{
+			MetaData = FBlueprintEditorUtils::GetGraphFunctionMetaData(Graph);
+			if (MetaData)
+			{
+				FBlueprintEditorUtils::ModifyFunctionMetaData(Graph);
+				Kind = TEXT("function");
+			}
+			break;
+		}
+	}
+
+	if (!MetaData)
+	{
+		for (UEdGraph* Graph : Blueprint->UbergraphPages)
+		{
+			if (!Graph)
+			{
+				continue;
+			}
+			for (UEdGraphNode* Node : Graph->Nodes)
+			{
+				UK2Node_CustomEvent* Event = Cast<UK2Node_CustomEvent>(Node);
+				if (Event && Event->CustomFunctionName == FunctionName)
+				{
+					Event->Modify();
+					Event->bCallInEditor = bCallInEditor;
+					MetaData = &Event->GetUserDefinedMetaData();
+					Kind = TEXT("custom event");
+					break;
+				}
+			}
+			if (MetaData)
+			{
+				break;
+			}
+		}
+	}
+
+	if (!MetaData)
+	{
+		return FString::Printf(TEXT("Error: %s has no function graph or custom event '%s' (inherited functions are not supported)."),
+			*Blueprint->GetName(), *FunctionName.ToString());
+	}
+
+	MetaData->bCallInEditor = bCallInEditor;
+	MetaData->ToolTip = FText::FromString(Description);
+	if (!Category.IsEmpty())
+	{
+		MetaData->Category = FText::FromString(Category);
+	}
+	FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(Blueprint);
+
+	UE_LOG(LogIluUnrealTool, Log, TEXT("%s: %s «%s», Call In Editor = %d."), *Blueprint->GetName(), Kind, *FunctionName.ToString(), bCallInEditor ? 1 : 0);
+	return FString::Printf(TEXT("OK: %s.%s (%s): Call In Editor = %s, category '%s'. Compile and save the Blueprint."), *Blueprint->GetName(),
+		*FunctionName.ToString(), Kind, bCallInEditor ? TEXT("true") : TEXT("false"), *MetaData->Category.ToString());
 }

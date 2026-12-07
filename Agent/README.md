@@ -45,7 +45,7 @@ Geometry Script) и Static Mesh — сливаются в один меш, сл�
 
 ## IluUnrealToolAgent.IluBlueprintToolset
 
-Blueprint-энумы и тип переменной — штатный `BlueprintTools.add_variable` знает только примитивы и пять структур,
+Blueprint-энумы, тип и метаданные переменной, метаданные функции — штатный `BlueprintTools.add_variable` знает только примитивы и пять структур,
 а элементы `UserDefinedEnum` меняет только C++ (`FEnumEditorUtils`, в Python не открыт).
 
 | Инструмент | Аргументы | Что делает |
@@ -54,6 +54,9 @@ Blueprint-энумы и тип переменной — штатный `Blueprin
 | `SetEnumEntries` | `Enum`, `Entries` | переименовать элементы по индексу, недостающие добавить в конец, лишние удалить с конца; переименование сохраняет записанные значения, удаление сбрасывает |
 | `GetEnumEntries` | `Enum` | только чтение: индекс, отображаемое и внутреннее имя элементов любого энума |
 | `SetVariableType` | `Blueprint`, `VariableName`, `Type` | сменить тип переменной, как в Variable Type, без диалога подтверждения: `bool`, `byte`, `int`, `int64`, `float`, `name`, `string`, `text` или путь к энуму, структуре, классу; массив/set сохраняются, map не поддерживается; значения на экземплярах сбрасываются; потом скомпилировать и сохранить BP |
+| `SetVariableMetadata` | `Blueprint`, `VariableName`, `Key`, `Value` | одна запись метаданных переменной: `tooltip` (описание), `ClampMin`/`ClampMax` (жёсткий диапазон), `UIMin`/`UIMax` (ползунок), `Units`, `DisplayName`, `EditCondition`, …; пустой `Value` удаляет запись; потом скомпилировать и сохранить BP |
+| `GetVariableMetadata` | `Blueprint`, `VariableName` | только чтение: категория и записи метаданных переменной |
+| `SetFunctionMetadata` | `Blueprint`, `FunctionName`, `bCallInEditor`, `Description`, `Category` | метаданные функции или custom event: Call In Editor (кнопка в Details актора), описание (подсказка), категория (пустая — не менять); потом скомпилировать и сохранить BP |
 
 ## IluUnrealToolAgent.IluPCGToolset
 

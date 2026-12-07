@@ -10,8 +10,10 @@ class UEnum;
 class UUserDefinedEnum;
 
 /**
- * Blueprint helpers for MCP that the stock BlueprintTools lack: Blueprint enums and member variable types.
- * Помощники для Blueprint через MCP — то, чего нет в штатном BlueprintTools: Blueprint-энумы и тип переменной.
+ * Blueprint helpers for MCP that the stock BlueprintTools lack: Blueprint enums, member variable types and metadata
+ * (tooltip, value range), function metadata (Call In Editor, description).
+ * Помощники для Blueprint через MCP — то, чего нет в штатном BlueprintTools: Blueprint-энумы, тип и метаданные переменной
+ * (подсказка, диапазон), метаданные функции (Call In Editor, описание).
  */
 UCLASS()
 class UIluBlueprintToolset : public UToolsetDefinition
@@ -69,4 +71,49 @@ public:
 	 */
 	UFUNCTION(meta = (AICallable), Category = "IluBlueprintToolset")
 	static FString SetVariableType(UBlueprint* Blueprint, FName VariableName, const FString& Type);
+
+	/**
+	 * Sets one metadata entry of a Blueprint member variable — what the variable's Details panel edits and more: tooltip
+	 * (the description shown on hover), ClampMin / ClampMax (hard value range), UIMin / UIMax (slider range), Units (e.g. cm,
+	 * deg), DisplayName, EditCondition, InlineEditConditionToggle, MakeEditWidget, ... An empty Value removes the entry.
+	 * Compile and save the Blueprint afterwards.
+	 * Задаёт одну запись метаданных переменной Blueprint — то, что правится в Details переменной, и больше: tooltip
+	 * (описание при наведении), ClampMin / ClampMax (жёсткий диапазон), UIMin / UIMax (диапазон ползунка), Units (cm, deg),
+	 * DisplayName, EditCondition, InlineEditConditionToggle, MakeEditWidget, ... Пустой Value удаляет запись.
+	 * После — скомпилировать и сохранить Blueprint.
+	 * @param Blueprint The Blueprint that declares the variable.
+	 * @param VariableName The member variable name.
+	 * @param Key Metadata key, e.g. tooltip, ClampMin, UIMax, Units.
+	 * @param Value Metadata value as text (numbers as "0.5"); empty removes the entry.
+	 * @return "OK: ..." or an error description.
+	 */
+	UFUNCTION(meta = (AICallable), Category = "IluBlueprintToolset")
+	static FString SetVariableMetadata(UBlueprint* Blueprint, FName VariableName, FName Key, const FString& Value);
+
+	/**
+	 * Read-only: lists the metadata entries (key = value) of a Blueprint member variable.
+	 * Только чтение: записи метаданных (ключ = значение) переменной Blueprint.
+	 * @param Blueprint The Blueprint that declares the variable.
+	 * @param VariableName The member variable name.
+	 * @return "OK: ..." with the entries or an error description.
+	 */
+	UFUNCTION(meta = (AICallable), Category = "IluBlueprintToolset")
+	static FString GetVariableMetadata(UBlueprint* Blueprint, FName VariableName);
+
+	/**
+	 * Sets the user metadata of a Blueprint function or custom event: Call In Editor (the function becomes a button in the
+	 * Details panel of a placed actor), the description (tooltip of the button and of the node) and the category (the
+	 * Details section the button sits in). Compile and save the Blueprint afterwards.
+	 * Задаёт метаданные функции или custom event в Blueprint: Call In Editor (функция становится кнопкой в Details
+	 * расставленного актора), описание (подсказка кнопки и ноды) и категорию (раздел Details, где стоит кнопка).
+	 * После — скомпилировать и сохранить Blueprint.
+	 * @param Blueprint The Blueprint that declares the function or custom event.
+	 * @param FunctionName Name of the function graph or of the custom event.
+	 * @param bCallInEditor True to show the function as a button in the Details panel.
+	 * @param Description Tooltip text; empty clears it.
+	 * @param Category Category, sub-categories separated by "|"; empty keeps the current one.
+	 * @return "OK: ..." or an error description.
+	 */
+	UFUNCTION(meta = (AICallable), Category = "IluBlueprintToolset")
+	static FString SetFunctionMetadata(UBlueprint* Blueprint, FName FunctionName, bool bCallInEditor, const FString& Description, const FString& Category);
 };
