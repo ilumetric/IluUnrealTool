@@ -89,6 +89,21 @@ public:
 	static FString InspectUVs(UStaticMesh* Mesh);
 
 	/**
+	 * Read-only topology diagnostics of the source LOD0 (vertices welded by position): for every UV channel the number of UV
+	 * islands with their triangle counts, seam edges (and how many of them run along Z), flipped and degenerate UV triangles,
+	 * the spread of the UV/3D area ratio (stretching) and the size of one UV tile; plus hard edges (split normals), open
+	 * boundary edges and non-manifold edges. Use it to check an unwrap or smoothing made by a tool or Geometry Script.
+	 * Диагностика топологии исходного LOD0 (только чтение, вершины сварены по позиции): по каждому UV-каналу — число островов
+	 * и их размер в треугольниках, рёбра-швы (и сколько из них идут вдоль Z), перевёрнутые и вырожденные UV-треугольники,
+	 * разброс отношения площадей UV/3D (растяжение) и размер одного тайла; плюс жёсткие рёбра (разрыв нормалей), открытые
+	 * края и non-manifold рёбра. Проверить развёртку или сглаживание, сделанные тулом или Geometry Script.
+	 * @param Mesh The static mesh asset.
+	 * @return A multi-line report.
+	 */
+	UFUNCTION(meta = (AICallable), Category = "IluMeshToolset")
+	static FString InspectSeams(UStaticMesh* Mesh);
+
+	/**
 	 * Turns off "Generate Lightmap UVs" on all LODs and points the lightmap coordinate index at UV0, keeping every UV channel —
 	 * for meshes that carry data in UV1+ (Nanite foliage, vertex color baked to UVs). Rebuilds the mesh. Save afterwards.
 	 * Выключает «Generate Lightmap UVs» на всех LOD и ставит индекс лайтмап-UV на 0, все UV-каналы сохраняются — для мешей с

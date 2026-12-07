@@ -12,6 +12,8 @@
 #include "Kismet2/EnumEditorUtils.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/PackageName.h"
+#include "ScopedTransaction.h"
+#include "UObject/Script.h"
 
 namespace IluBlueprintEnum
 {
@@ -432,4 +434,110 @@ FString UIluBlueprintToolset::SetFunctionMetadata(UBlueprint* Blueprint, FName F
 	UE_LOG(LogIluUnrealTool, Log, TEXT("%s: %s «%s», Call In Editor = %d."), *Blueprint->GetName(), Kind, *FunctionName.ToString(), bCallInEditor ? 1 : 0);
 	return FString::Printf(TEXT("OK: %s.%s (%s): Call In Editor = %s, category '%s'. Compile and save the Blueprint."), *Blueprint->GetName(),
 		*FunctionName.ToString(), Kind, bCallInEditor ? TEXT("true") : TEXT("false"), *MetaData->Category.ToString());
+}
+
+FString UIluBlueprintToolset::GetFunctionMetadata(UBlueprint* Blueprint, FName FunctionName)
+{
+	if (!Blueprint)
+	{
+		return TEXT("Error: Blueprint is null.");
+	}
+
+	for (UEdGraph* Graph : Blueprint->FunctionGraphs)
+	{
+		if (Graph && Graph->GetFName() == FunctionName)
+		{
+			if (const FKismetUserDeclaredFunctionMetadata* MetaData = FBlueprintEditorUtils::GetGraphFunctionMetaData(Graph))
+			{
+				return FString::Printf(TEXT("OK: %s.%s (function): Call In Editor = %s, category '%s', description: %s"), *Blueprint->GetName(),
+					*FunctionName.ToString(), MetaData->bCallInEditor ? TEXT("true") : TEXT("false"), *MetaData->Category.ToString(), *MetaData->ToolTip.ToString());
+			}
+		}
+	}
+	for (UEdGraph* Graph : Blueprint->UbergraphPages)
+	{
+		if (!Graph)
+		{
+			continue;
+		}
+		for (UEdGraphNode* Node : Graph->Nodes)
+		{
+			UK2Node_CustomEvent* Event = Cast<UK2Node_CustomEvent>(Node);
+			if (Event && Event->CustomFunctionName == FunctionName)
+			{
+				const FKismetUserDeclaredFunctionMetadata& MetaData = Event->GetUserDefinedMetaData();
+				return FString::Printf(TEXT("OK: %s.%s (custom event): Call In Editor = %s, category '%s', description: %s"), *Blueprint->GetName(),
+					*FunctionName.ToString(), Event->bCallInEditor ? TEXT("true") : TEXT("false"), *MetaData.Category.ToString(), *MetaData.ToolTip.ToString());
+			}
+		}
+	}
+	return FString::Printf(TEXT("Error: %s has no function graph or custom event '%s' (inherited functions are not supported)."),
+		*Blueprint->GetName(), *FunctionName.ToString());
+}
+
+FString UIluBlueprintToolset::GetCategoryOrder(UBlueprint* Blueprint)
+{
+	if (!Blueprint)
+	{
+		return TEXT("Error: Blueprint is null.");
+	}
+	TArray<FString> Names;
+	for (const FName& Category : Blueprint->CategorySorting)
+	{
+		Names.Add(Category.ToString());
+	}
+	return FString::Printf(TEXT("OK: %s, %d categories in the user order: %s"), *Blueprint->GetName(), Names.Num(), *FString::Join(Names, TEXT("; ")));
+}
+
+FString UIluBlueprintToolset::SetCategoryOrder(UBlueprint* Blueprint, const TArray<FString>& Categories)
+{
+	if (!Blueprint)
+	{
+		return TEXT("Error: Blueprint is null.");
+	}
+
+	TArray<FName> NewOrder;
+	for (const FString& Category : Categories)
+	{
+		const FString Trimmed = Category.TrimStartAndEnd();
+		if (Trimmed.IsEmpty())
+		{
+			return TEXT("Error: a category name is empty.");
+		}
+		NewOrder.AddUnique(FName(*Trimmed));
+	}
+
+	Blueprint->Modify();
+	Blueprint->CategorySorting = NewOrder;
+	FBlueprintEditorUtils::MarkBlueprintAsModified(Blueprint);
+
+	UE_LOG(LogIluUnrealTool, Log, TEXT("%s: порядок категорий — %s."), *Blueprint->GetName(), *FString::Join(Categories, TEXT("; ")));
+	return FString::Printf(TEXT("OK: %s: %d categories in the user order. Compile and save the Blueprint."), *Blueprint->GetName(), NewOrder.Num());
+}
+
+FString UIluBlueprintToolset::CallFunction(UObject* Object, FName FunctionName)
+{
+	if (!Object)
+	{
+		return TEXT("Error: Object is null.");
+	}
+	UFunction* Function = Object->FindFunction(FunctionName);
+	if (!Function)
+	{
+		return FString::Printf(TEXT("Error: %s (%s) has no function '%s'."), *Object->GetName(), *Object->GetClass()->GetName(), *FunctionName.ToString());
+	}
+	if (Function->NumParms != 0)
+	{
+		return FString::Printf(TEXT("Error: %s.%s takes parameters or returns a value; only functions without parameters are supported."),
+			*Object->GetClass()->GetName(), *FunctionName.ToString());
+	}
+
+	{
+		const FScopedTransaction Transaction(FText::FromString(FString::Printf(TEXT("Call %s"), *FunctionName.ToString())));
+		FEditorScriptExecutionGuard ScriptGuard;
+		Object->ProcessEvent(Function, nullptr);
+	}
+
+	UE_LOG(LogIluUnrealTool, Log, TEXT("%s: вызвана функция «%s»."), *Object->GetName(), *FunctionName.ToString());
+	return FString::Printf(TEXT("OK: %s.%s called."), *Object->GetName(), *FunctionName.ToString());
 }

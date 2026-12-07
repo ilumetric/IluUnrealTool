@@ -34,6 +34,11 @@ FString UIluMeshToolset::InspectUVs(UStaticMesh* Mesh)
 	return FIluMeshOperations::InspectUVs(Mesh);
 }
 
+FString UIluMeshToolset::InspectSeams(UStaticMesh* Mesh)
+{
+	return FIluMeshOperations::InspectSeams(Mesh);
+}
+
 FString UIluMeshToolset::DisableLightmapUVs(UStaticMesh* Mesh)
 {
 	return FIluMeshOperations::DisableLightmapUVs(Mesh);

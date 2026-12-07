@@ -6,6 +6,11 @@
 ## [Unreleased]
 
 ### Добавлено
+- `IluBlueprintToolset.SetCategoryOrder` / `GetCategoryOrder` — порядок категорий Blueprint (поднять раздел настроек актора
+  наверх Details), `GetFunctionMetadata` — чтение Call In Editor, категории и описания функции, `CallFunction` — вызов
+  функции без параметров у объекта (кнопка Call In Editor расставленного актора) без кликов по интерфейсу.
+- `IluMeshToolset.InspectSeams` — топология исходного LOD0: острова и швы UV-каналов, перевёрнутые треугольники, растяжение,
+  жёсткие рёбра и открытые края; проверка развёртки и сглаживания после Geometry Script.
 - `IluBlueprintToolset.SetVariableMetadata` / `GetVariableMetadata` — метаданные переменной Blueprint (подсказка `tooltip`,
   диапазон `ClampMin`/`ClampMax`, ползунок `UIMin`/`UIMax`, `Units` и др.) и `IluBlueprintToolset.SetFunctionMetadata` —
   Call In Editor, описание и категория функции или custom event: штатный `BlueprintTools` этого не умеет.

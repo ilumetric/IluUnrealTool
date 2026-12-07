@@ -42,6 +42,12 @@ struct ILUUNREALTOOLCORE_API FIluMeshOperations
 	 *  Отчёт по UV (только чтение): настройки лайтмапы, диапазоны U/V каждого канала в исходном и в собранном LOD0. */
 	static FString InspectUVs(UStaticMesh* Mesh);
 
+	/** Read-only topology report of the source LOD0: UV islands and seam edges of every UV channel, flipped UV triangles,
+	 *  UV/3D area ratio spread of UV0, hard (split normal) edges and open boundary edges; vertices are welded by position.
+	 *  Отчёт по топологии исходного LOD0 (только чтение): острова и швы каждого UV-канала, перевёрнутые UV-треугольники,
+	 *  разброс отношения площадей UV/3D в UV0, жёсткие рёбра (разрыв нормалей) и открытые края; вершины свариваются по позиции. */
+	static FString InspectSeams(UStaticMesh* Mesh);
+
 	/** Turn off Generate Lightmap UVs and point the lightmap at UV0, keeping every UV channel (data packed into UV1+).
 	 *  Выключить Generate Lightmap UVs и перевести лайтмап на UV0, все UV-каналы сохраняются (данные в UV1+). */
 	static FString DisableLightmapUVs(UStaticMesh* Mesh);

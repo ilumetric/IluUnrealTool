@@ -613,3 +613,222 @@ FString FIluMeshOperations::RemoveLods(UStaticMesh* Mesh)
 	UE_LOG(LogIluUnrealTool, Log, TEXT("%s: LOD удалены, оставлен LOD0 (было %d)."), *Mesh->GetName(), OldCount);
 	return FString::Printf(TEXT("OK: LODs %d -> 1."), OldCount);
 }
+
+FString FIluMeshOperations::InspectSeams(UStaticMesh* Mesh)
+{
+	if (!Mesh)
+	{
+		return TEXT("Error: Mesh is null.");
+	}
+	const FMeshDescription* Description = Mesh->IsMeshDescriptionValid(0) ? Mesh->GetMeshDescription(0) : nullptr;
+	if (!Description)
+	{
+		return FString::Printf(TEXT("Error: %s has no source geometry in LOD0."), *Mesh->GetName());
+	}
+
+	FStaticMeshConstAttributes Attributes(*Description);
+	TVertexAttributesConstRef<FVector3f> Positions = Attributes.GetVertexPositions();
+	TVertexInstanceAttributesConstRef<FVector2f> UVs = Attributes.GetVertexInstanceUVs();
+	TVertexInstanceAttributesConstRef<FVector3f> Normals = Attributes.GetVertexInstanceNormals();
+	const int32 Channels = UVs.IsValid() ? UVs.GetNumChannels() : 0;
+
+	// Сварка вершин по позиции: после импорта и запекания одна точка может быть несколькими вершинами.
+	TMap<FIntVector, int32> WeldMap;
+	TArray<FVector3f> WeldedPositions;
+	auto Weld = [&](const FVector3f& Position)
+	{
+		const FIntVector Key(FMath::RoundToInt(Position.X * 1000.0f), FMath::RoundToInt(Position.Y * 1000.0f), FMath::RoundToInt(Position.Z * 1000.0f));
+		if (const int32* Found = WeldMap.Find(Key))
+		{
+			return *Found;
+		}
+		const int32 Index = WeldedPositions.Add(Position);
+		WeldMap.Add(Key, Index);
+		return Index;
+	};
+
+	struct FCorner
+	{
+		int32 Vertex = 0;
+		FVertexInstanceID Instance;
+	};
+	TArray<FCorner> Corners;
+	for (const FTriangleID TriangleID : Description->Triangles().GetElementIDs())
+	{
+		TArrayView<const FVertexInstanceID> Instances = Description->GetTriangleVertexInstances(TriangleID);
+		for (int32 Index = 0; Index < 3; ++Index)
+		{
+			FCorner Corner;
+			Corner.Instance = Instances[Index];
+			Corner.Vertex = Weld(Positions[Description->GetVertexInstanceVertex(Instances[Index])]);
+			Corners.Add(Corner);
+		}
+	}
+	const int32 NumTriangles = Corners.Num() / 3;
+	if (NumTriangles == 0)
+	{
+		return FString::Printf(TEXT("Error: %s has no triangles in LOD0."), *Mesh->GetName());
+	}
+
+	// Ребро -> его стороны (треугольник и два угла, начало — вершина с меньшим индексом).
+	struct FEdgeSide
+	{
+		int32 Triangle = 0;
+		int32 CornerA = 0;
+		int32 CornerB = 0;
+	};
+	TMap<FIntPoint, TArray<FEdgeSide, TInlineAllocator<2>>> Edges;
+	for (int32 Triangle = 0; Triangle < NumTriangles; ++Triangle)
+	{
+		for (int32 Index = 0; Index < 3; ++Index)
+		{
+			int32 CornerA = Triangle * 3 + Index;
+			int32 CornerB = Triangle * 3 + (Index + 1) % 3;
+			if (Corners[CornerA].Vertex == Corners[CornerB].Vertex)
+			{
+				continue;
+			}
+			if (Corners[CornerA].Vertex > Corners[CornerB].Vertex)
+			{
+				Swap(CornerA, CornerB);
+			}
+			Edges.FindOrAdd(FIntPoint(Corners[CornerA].Vertex, Corners[CornerB].Vertex)).Add({ Triangle, CornerA, CornerB });
+		}
+	}
+
+	FString Report = FString::Printf(TEXT("%s, source LOD0: %d triangles, %d welded vertices, %d edges, %d UV channel(s)"),
+		*Mesh->GetName(), NumTriangles, WeldedPositions.Num(), Edges.Num(), Channels);
+
+	// Открытые края и жёсткие рёбра.
+	int32 BoundaryEdges = 0, NonManifoldEdges = 0, HardEdges = 0, HardVertical = 0;
+	auto IsVertical = [&](const FIntPoint& Edge)
+	{
+		const FVector3f Direction = (WeldedPositions[Edge.Y] - WeldedPositions[Edge.X]).GetSafeNormal();
+		return FMath::Abs(Direction.Z) > 0.9998f;
+	};
+	for (const auto& Pair : Edges)
+	{
+		const auto& Sides = Pair.Value;
+		if (Sides.Num() == 1)
+		{
+			++BoundaryEdges;
+			continue;
+		}
+		if (Sides.Num() > 2)
+		{
+			++NonManifoldEdges;
+			continue;
+		}
+		if (Normals.IsValid())
+		{
+			const bool bSameA = FVector3f::DotProduct(Normals[Corners[Sides[0].CornerA].Instance], Normals[Corners[Sides[1].CornerA].Instance]) > 0.9995f;
+			const bool bSameB = FVector3f::DotProduct(Normals[Corners[Sides[0].CornerB].Instance], Normals[Corners[Sides[1].CornerB].Instance]) > 0.9995f;
+			if (!bSameA || !bSameB)
+			{
+				++HardEdges;
+				HardVertical += IsVertical(Pair.Key) ? 1 : 0;
+			}
+		}
+	}
+	Report += FString::Printf(TEXT("\nhard edges (split normals): %d, of them vertical (along Z): %d; open boundary edges: %d; non-manifold edges: %d"),
+		HardEdges, HardVertical, BoundaryEdges, NonManifoldEdges);
+
+	for (int32 Channel = 0; Channel < Channels; ++Channel)
+	{
+		// Острова: треугольники объединяются через рёбра без шва.
+		TArray<int32> Parent;
+		Parent.SetNumUninitialized(NumTriangles);
+		for (int32 Triangle = 0; Triangle < NumTriangles; ++Triangle)
+		{
+			Parent[Triangle] = Triangle;
+		}
+		auto Find = [&Parent](int32 Index)
+		{
+			while (Parent[Index] != Index)
+			{
+				Parent[Index] = Parent[Parent[Index]];
+				Index = Parent[Index];
+			}
+			return Index;
+		};
+
+		int32 SeamEdges = 0, SeamVertical = 0;
+		for (const auto& Pair : Edges)
+		{
+			const auto& Sides = Pair.Value;
+			if (Sides.Num() != 2)
+			{
+				continue;
+			}
+			const bool bSameA = UVs.Get(Corners[Sides[0].CornerA].Instance, Channel).Equals(UVs.Get(Corners[Sides[1].CornerA].Instance, Channel), 1.e-5f);
+			const bool bSameB = UVs.Get(Corners[Sides[0].CornerB].Instance, Channel).Equals(UVs.Get(Corners[Sides[1].CornerB].Instance, Channel), 1.e-5f);
+			if (bSameA && bSameB)
+			{
+				Parent[Find(Sides[0].Triangle)] = Find(Sides[1].Triangle);
+			}
+			else
+			{
+				++SeamEdges;
+				SeamVertical += IsVertical(Pair.Key) ? 1 : 0;
+			}
+		}
+
+		TMap<int32, int32> IslandSizes;
+		int32 Flipped = 0, Degenerate = 0;
+		TArray<float> Ratios;
+		for (int32 Triangle = 0; Triangle < NumTriangles; ++Triangle)
+		{
+			IslandSizes.FindOrAdd(Find(Triangle))++;
+
+			const FVector2f A = UVs.Get(Corners[Triangle * 3].Instance, Channel);
+			const FVector2f B = UVs.Get(Corners[Triangle * 3 + 1].Instance, Channel);
+			const FVector2f C = UVs.Get(Corners[Triangle * 3 + 2].Instance, Channel);
+			const float UVArea = 0.5f * ((B.X - A.X) * (C.Y - A.Y) - (C.X - A.X) * (B.Y - A.Y));
+			const FVector3f PA = WeldedPositions[Corners[Triangle * 3].Vertex];
+			const FVector3f PB = WeldedPositions[Corners[Triangle * 3 + 1].Vertex];
+			const FVector3f PC = WeldedPositions[Corners[Triangle * 3 + 2].Vertex];
+			const float Area = 0.5f * FVector3f::CrossProduct(PB - PA, PC - PA).Size();
+			if (Area < 1.e-6f || FMath::Abs(UVArea) < 1.e-12f)
+			{
+				++Degenerate;
+				continue;
+			}
+			Flipped += UVArea < 0.0f ? 1 : 0;
+			Ratios.Add(FMath::Abs(UVArea) / Area);
+		}
+
+		TArray<int32> Sizes;
+		IslandSizes.GenerateValueArray(Sizes);
+		Sizes.Sort([](int32 A, int32 B) { return A > B; });
+		FString SizesText;
+		for (int32 Index = 0; Index < FMath::Min(Sizes.Num(), 8); ++Index)
+		{
+			SizesText += FString::Printf(TEXT("%s%d"), Index > 0 ? TEXT(", ") : TEXT(""), Sizes[Index]);
+		}
+		if (Sizes.Num() > 8)
+		{
+			SizesText += TEXT(", ...");
+		}
+
+		Report += FString::Printf(TEXT("\n  UV%d: %d island(s) (triangles: %s); seam edges %d, of them vertical %d; flipped triangles %d, degenerate %d"),
+			Channel, Sizes.Num(), *SizesText, SeamEdges, SeamVertical, Flipped, Degenerate);
+		if (Ratios.Num() > 0)
+		{
+			Ratios.Sort();
+			const float Median = Ratios[Ratios.Num() / 2];
+			int32 Stretched = 0;
+			for (const float Ratio : Ratios)
+			{
+				Stretched += (Ratio > Median * 1.5f || Ratio < Median / 1.5f) ? 1 : 0;
+			}
+			Report += FString::Printf(TEXT("; UV/3D area ratio vs median: min %.2f, max %.2f, triangles off by more than 1.5x: %d"),
+				Ratios[0] / Median, Ratios.Last() / Median, Stretched);
+			if (Median > 0.0f)
+			{
+				Report += FString::Printf(TEXT("; one UV tile = %.1f cm"), 1.0f / FMath::Sqrt(Median));
+			}
+		}
+	}
+
+	return Report;
+}

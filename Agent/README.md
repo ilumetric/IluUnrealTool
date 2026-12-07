@@ -20,6 +20,7 @@ MCP-сервер редактора (плагин `ModelContextProtocol`, по �
 | `BakeAOToVertexAlpha` | `Mesh`, `RayCount`, `MaxDistance` | AO от самого меша в альфу вертекс-колора (64 луча, 50 см — хорошие значения) |
 | `KeepOnlyUV0` | `Mesh` | удалить UV1+, выключить генерацию лайтмап-UV, лайтмап на UV0 |
 | `InspectUVs` | `Mesh` | только чтение: индекс и генерация лайтмап-UV, диапазоны U/V каждого канала в исходнике и в собранном LOD0 — проверить, что данные в UV1+ (вертекс-колор, запечённый в UV) пережили импорт |
+| `InspectSeams` | `Mesh` | только чтение: топология исходного LOD0 — острова и швы каждого UV-канала (сколько швов вертикальных), перевёрнутые UV-треугольники, растяжение UV/3D, жёсткие рёбра, открытые края; проверить развёртку и сглаживание после Geometry Script |
 | `DisableLightmapUVs` | `Mesh` | выключить генерацию лайтмап-UV, лайтмап на UV0, **все UV-каналы сохраняются** (меши с данными в UV1+) |
 | `RemoveLods` | `Mesh` | оставить только LOD0, включая импортные LOD |
 | `SetCollisionProjectDefault` | `Mesh` | Collision Complexity = Project Default, в отчёте число простых форм |
@@ -57,6 +58,10 @@ Blueprint-энумы, тип и метаданные переменной, ме�
 | `SetVariableMetadata` | `Blueprint`, `VariableName`, `Key`, `Value` | одна запись метаданных переменной: `tooltip` (описание), `ClampMin`/`ClampMax` (жёсткий диапазон), `UIMin`/`UIMax` (ползунок), `Units`, `DisplayName`, `EditCondition`, …; пустой `Value` удаляет запись; потом скомпилировать и сохранить BP |
 | `GetVariableMetadata` | `Blueprint`, `VariableName` | только чтение: категория и записи метаданных переменной |
 | `SetFunctionMetadata` | `Blueprint`, `FunctionName`, `bCallInEditor`, `Description`, `Category` | метаданные функции или custom event: Call In Editor (кнопка в Details актора), описание (подсказка), категория (пустая — не менять); потом скомпилировать и сохранить BP |
+| `GetFunctionMetadata` | `Blueprint`, `FunctionName` | только чтение: Call In Editor, категория и описание функции или custom event |
+| `GetCategoryOrder` | `Blueprint` | только чтение: пользовательский порядок категорий Blueprint |
+| `SetCategoryOrder` | `Blueprint`, `Categories` | порядок категорий: Details расставленного актора показывает их первыми; имена отображаемые, вложенные — полным путём (`Module`, `Module\|Size`); потом скомпилировать и сохранить BP |
+| `CallFunction` | `Object`, `FunctionName` | вызвать функцию без параметров (например, кнопку Call In Editor расставленного актора) без кликов по интерфейсу; в транзакции Undo |
 
 ## IluUnrealToolAgent.IluPCGToolset
 
