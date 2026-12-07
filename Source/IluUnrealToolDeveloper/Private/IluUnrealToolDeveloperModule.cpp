@@ -1,4 +1,5 @@
 #include "IluUnrealToolDeveloperModule.h"
+#include "IluCategoryOrderCustomization.h"
 #include "IluMeshOpsMenu.h"
 #include "IluPlaceActorTool.h"
 #include "IluPlayHereTool.h"
@@ -22,11 +23,13 @@
 void FIluUnrealToolDeveloperModule::StartupModule()
 {
 	FIluUnrealToolStyle::Initialize();
+	FIluCategoryOrderCustomization::Startup();
 	UToolMenus::RegisterStartupCallback(FSimpleMulticastDelegate::FDelegate::CreateRaw(this, &FIluUnrealToolDeveloperModule::RegisterMenus));
 }
 
 void FIluUnrealToolDeveloperModule::ShutdownModule()
 {
+	FIluCategoryOrderCustomization::Shutdown();
 	if (PlayHereTool.IsValid())
 	{
 		PlayHereTool->RequestStop();

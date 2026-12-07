@@ -6,6 +6,8 @@
 ## [Unreleased]
 
 ### Добавлено
+- Панель Details акторов-блюпринтов соблюдает порядок категорий блюпринта и для разделов с кнопками Call In Editor:
+  такие разделы встают сразу после Transform, а не ниже Lighting (`IluCategoryOrderCustomization`, модуль Developer).
 - `IluBlueprintToolset.SetCategoryOrder` / `GetCategoryOrder` — порядок категорий Blueprint (поднять раздел настроек актора
   наверх Details), `GetFunctionMetadata` — чтение Call In Editor, категории и описания функции, `CallFunction` — вызов
   функции без параметров у объекта (кнопка Call In Editor расставленного актора) без кликов по интерфейсу.
