@@ -25,5 +25,12 @@ public class IluUnrealToolAgent : ModuleRules
 			"ToolsetRegistry",
 			"IluUnrealToolCore",
 		});
+
+		// UE 5.9 moved UToolsetRegistrySubsystem into its own editor module.
+		// В UE 5.9 UToolsetRegistrySubsystem переехал в отдельный редакторный модуль.
+		if (Target.Version.MajorVersion > 5 || Target.Version.MinorVersion >= 9)
+		{
+			PrivateDependencyModuleNames.Add("ToolsetRegistryEditor");
+		}
 	}
 }

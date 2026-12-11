@@ -5,6 +5,10 @@
 
 ## [Unreleased]
 
+### Исправлено
+- Сборка под UE 5.9: `UToolsetRegistrySubsystem` переехал в модуль `ToolsetRegistryEditor` — зависимость добавляется
+  для 5.9 и новее, под 5.8 сборка прежняя (`IluUnrealToolAgent.Build.cs`).
+
 ### Добавлено
 - Панель Details акторов-блюпринтов соблюдает порядок категорий блюпринта и для разделов с кнопками Call In Editor:
   такие разделы встают сразу после Transform, а не ниже Lighting (`IluCategoryOrderCustomization`, модуль Developer).
