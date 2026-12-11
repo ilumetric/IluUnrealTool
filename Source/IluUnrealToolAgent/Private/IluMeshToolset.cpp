@@ -44,11 +44,6 @@ FString UIluMeshToolset::DisableLightmapUVs(UStaticMesh* Mesh)
 	return FIluMeshOperations::DisableLightmapUVs(Mesh);
 }
 
-FString UIluMeshToolset::SetCollisionProjectDefault(UStaticMesh* Mesh)
-{
-	return FIluMeshOperations::SetCollisionProjectDefault(Mesh);
-}
-
 FString UIluMeshToolset::RemoveLods(UStaticMesh* Mesh)
 {
 	return FIluMeshOperations::RemoveLods(Mesh);

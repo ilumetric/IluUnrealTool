@@ -2,7 +2,7 @@
 
 Модуль `IluUnrealToolAgent` регистрирует свои тулсеты в `ToolsetRegistry` — реестре инструментов, который отдаёт
 MCP-сервер редактора (плагин `ModelContextProtocol`, по умолчанию `http://127.0.0.1:8000/mcp`). Агент видит их рядом
-со штатными тулсетами (`EditorToolset`, `MaterialTools`, …) и вызывает через `call_tool`.
+со штатными тулсетами (`EditorToolset`, `BlueprintToolsets`, …) и вызывает через `call_tool`.
 
 Имя тулсета — `<модуль>.<класс без U>`, имя инструмента — имя функции. Ссылка на ассет передаётся как
 `{"refPath": "/Game/Path/Asset.Asset"}`. Все инструменты возвращают строку `"OK…"` или `"Error: …"`.
@@ -10,7 +10,7 @@ MCP-сервер редактора (плагин `ModelContextProtocol`, по �
 ## IluUnrealToolAgent.IluMeshToolset
 
 Операции над **ассетом** статик-меша: меняются все его экземпляры на всех уровнях, ассет помечается изменённым,
-отмены нет. Перед массовыми правками — согласовать с человеком, после — сохранить ассеты (`AssetTools.save_assets`).
+отмены нет. Перед массовыми правками — согласовать с человеком, после — сохранить ассеты (`EditorToolset.AssetToolset.SaveAsset`).
 
 | Инструмент | Аргументы | Что делает |
 |---|---|---|
@@ -23,7 +23,6 @@ MCP-сервер редактора (плагин `ModelContextProtocol`, по �
 | `InspectSeams` | `Mesh` | только чтение: топология исходного LOD0 — острова и швы каждого UV-канала (сколько швов вертикальных), перевёрнутые UV-треугольники, растяжение UV/3D, жёсткие рёбра, открытые края; проверить развёртку и сглаживание после Geometry Script |
 | `DisableLightmapUVs` | `Mesh` | выключить генерацию лайтмап-UV, лайтмап на UV0, **все UV-каналы сохраняются** (меши с данными в UV1+) |
 | `RemoveLods` | `Mesh` | оставить только LOD0, включая импортные LOD |
-| `SetCollisionProjectDefault` | `Mesh` | Collision Complexity = Project Default, в отчёте число простых форм |
 
 Запекание акторов (не меняют существующие ассеты): видимые меш-компоненты акторов — Dynamic Mesh (блокауты на
 Geometry Script) и Static Mesh — сливаются в один меш, слот на уникальный материал. `bPivotAtBottomCenter` — пивот
@@ -36,36 +35,27 @@ Geometry Script) и Static Mesh — сливаются в один меш, сл�
 
 ## IluUnrealToolAgent.IluMaterialToolset
 
-Помощники для графа материала поверх штатного `MaterialTools`.
+Помощники для графа материала поверх штатного `EditorToolset.MaterialToolset` (ключи цветовых кривых — штатный `CurveAtlasToolset.SetColorStops`).
 
 | Инструмент | Аргументы | Что делает |
 |---|---|---|
 | `LinkNamedRerouteUsage` | `Usage`, `DeclarationName` | связывает ноду Named Reroute Usage с объявлением по имени (обе ноды создаются через `MaterialTools.add_expression`); потом перекомпилировать материал |
 | `SetCommentBounds` | `Comment`, `X`, `Y`, `SizeX`, `SizeY` | позиция и размер рамки Comment |
-| `SetLinearColorCurveKeys` | `Curve`, `Colors`, `bStepped` | ключи Linear Color Curve равномерно по 0..1; цвета **линейные**; `bStepped=true` — ровные полосы (палитры для атласов), `false` — плавный градиент |
 
 ## IluUnrealToolAgent.IluBlueprintToolset
 
-Blueprint-энумы, тип и метаданные переменной, метаданные функции — штатный `BlueprintTools.add_variable` знает только примитивы и пять структур,
-а элементы `UserDefinedEnum` меняет только C++ (`FEnumEditorUtils`, в Python не открыт).
+Порядок категорий Blueprint целиком и вызов функций без параметров. Энумы, тип и флаги переменных, флаги функций —
+штатные с UE 5.9: `EditorToolset.UserDefinedEnumToolset`, `BlueprintToolset.ChangeVariableType` / `SetVariableFlags` / `SetFunctionFlags`.
 
 | Инструмент | Аргументы | Что делает |
 |---|---|---|
-| `CreateEnum` | `AssetPath`, `Entries` | новый Blueprint-энум (`/Game/.../E_Name`) с элементами по порядку; `Entries` — отображаемые имена, внутренние (`NewEnumerator0…`) движок задаёт сам; потом сохранить |
-| `SetEnumEntries` | `Enum`, `Entries` | переименовать элементы по индексу, недостающие добавить в конец, лишние удалить с конца; переименование сохраняет записанные значения, удаление сбрасывает |
-| `GetEnumEntries` | `Enum` | только чтение: индекс, отображаемое и внутреннее имя элементов любого энума |
-| `SetVariableType` | `Blueprint`, `VariableName`, `Type` | сменить тип переменной, как в Variable Type, без диалога подтверждения: `bool`, `byte`, `int`, `int64`, `float`, `name`, `string`, `text` или путь к энуму, структуре, классу; массив/set сохраняются, map не поддерживается; значения на экземплярах сбрасываются; потом скомпилировать и сохранить BP |
-| `SetVariableMetadata` | `Blueprint`, `VariableName`, `Key`, `Value` | одна запись метаданных переменной: `tooltip` (описание), `ClampMin`/`ClampMax` (жёсткий диапазон), `UIMin`/`UIMax` (ползунок), `Units`, `DisplayName`, `EditCondition`, …; пустой `Value` удаляет запись; потом скомпилировать и сохранить BP |
-| `GetVariableMetadata` | `Blueprint`, `VariableName` | только чтение: категория и записи метаданных переменной |
-| `SetFunctionMetadata` | `Blueprint`, `FunctionName`, `bCallInEditor`, `Description`, `Category` | метаданные функции или custom event: Call In Editor (кнопка в Details актора), описание (подсказка), категория (пустая — не менять); потом скомпилировать и сохранить BP |
-| `GetFunctionMetadata` | `Blueprint`, `FunctionName` | только чтение: Call In Editor, категория и описание функции или custom event |
 | `GetCategoryOrder` | `Blueprint` | только чтение: пользовательский порядок категорий Blueprint |
 | `SetCategoryOrder` | `Blueprint`, `Categories` | порядок категорий: Details расставленного актора показывает их первыми; имена отображаемые, вложенные — полным путём (`Module`, `Module\|Size`); потом скомпилировать и сохранить BP |
 | `CallFunction` | `Object`, `FunctionName` | вызвать функцию без параметров (например, кнопку Call In Editor расставленного актора) без кликов по интерфейсу; в транзакции Undo |
 
 ## IluUnrealToolAgent.IluPCGToolset
 
-HLSL-код нод **Custom HLSL** и ассетов **PCG Compute Source** — штатный `PCGToolset` и `ObjectTools` его не видят
+HLSL-код нод **Custom HLSL** и ассетов **PCG Compute Source** — штатный `PCGToolset` и `ObjectToolset` его не видят
 (поля кода в движке без флага Edit). Работает через рефлексию: плагин PCG тулсету не нужен. `Target` — нода графа
 (путь из `PCGToolset.GetGraphStructure`, например `/Game/Folder/Graph.Graph:CustomHLSL_0`), объект её настроек
 или ассет Compute Source.
@@ -99,11 +89,10 @@ Blueprint, Material), без зависимости от их модулей. Р
 | `SelectGraphNodes` | `Asset`, `Nodes`, `bFrame` | выделить ноды в графе (вместо текущего выделения), как кликом: в PCG / PVE превью переключается на выделенную ноду и пересчитывается асинхронно — перед снимком подождать несколько секунд. Имя — как в `PCGToolset.GetGraphStructure` (`Export_0`) или заголовок, без учёта регистра и `_`/пробела; не нашлось — в ответе список нод |
 | `CapturePreview` | `Asset`, `FilePath`, `Yaw`, `Pitch`, `FOV` | PNG вьюпорта превью с ракурса Yaw/Pitch, кадр по видимому содержимому (пол и небо редактора не считаются). Рисует сам вьюпорт — свет и экспозиция как у пользователя; камера ставится на время снимка и возвращается, размер картинки — размер вьюпорта; `FOV` 0 — как во вьюпорте. Пустой путь — `<Проект>/Saved/IluUnrealTool/Captures/<Ассет>.png`. В ответе — габариты и текст оверлея вьюпорта (статистика PVE: Triangles, Foliage Instances) |
 | `ExecuteEditorCommand` | `Asset`, `CommandContext`, `CommandName` | команда редактора, как её кнопка или клавиша: например `PCGEditor` / `ForceGraphRegeneration` (Force Regen) |
-| `CloseAssetEditor` | `Asset` | закрыть редакторы ассета без вопроса о сохранении (правки остаются в памяти, ассет «грязный») — сначала сохранить |
 
 ## IluUnrealToolAgent.IluAssetToolset
 
-Импорт файлов в любом формате, который умеет редактор: штатный `StaticMeshTools.import_file` берёт только FBX и OBJ.
+Импорт файлов в любом формате, который умеет редактор: штатный `StaticMeshToolset.ImportFile` берёт только FBX и OBJ.
 
 | Инструмент | Аргументы | Что делает |
 |---|---|---|
@@ -123,11 +112,11 @@ Blueprint, Material), без зависимости от их модулей. Р
 echo '{"mesh": {"refPath": "/Game/Props/SM_Box.SM_Box"}}' > args.json
 Agent/Scripts/mcp.sh IluUnrealToolAgent.IluMeshToolset InspectVertexColors args.json
 
-# Python-скрипт в редакторе: объявляет run(), инструменты зовёт через execute_tool('<toolset>.<tool>', json)
+# Python-скрипт в редакторе: инструменты зовёт через await call_tool('<Toolset>.<Tool>', **args), результат — последнее выражение
 Agent/Scripts/run.sh Agent/Examples/color_curve_palette.py
 ```
 
-Скрипт для `run.sh` выполняется через `ProgrammaticToolset.execute_tool_script` одним вызовом — так многошаговые
+Скрипт для `run.sh` выполняется через `PythonScriptingTools.execute_python` (UE 5.9+) одним вызовом — так многошаговые
 задачи (обход десятков ассетов, сборка графа материала) идут быстрее и атомарнее, чем серия отдельных вызовов.
 Пример — [Examples/color_curve_palette.py](Examples/color_curve_palette.py).
 

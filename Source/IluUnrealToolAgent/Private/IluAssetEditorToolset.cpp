@@ -440,19 +440,4 @@ FString UIluAssetEditorToolset::ExecuteEditorCommand(UObject* Asset, const FStri
 	}
 	return FString::Printf(TEXT("OK: ran %s.%s in the editor of %s."), *CommandContext, *CommandName, *Asset->GetName());
 }
-
-FString UIluAssetEditorToolset::CloseAssetEditor(UObject* Asset)
-{
-	if (!Asset)
-	{
-		return TEXT("Error: Asset is null.");
-	}
-	UAssetEditorSubsystem* Subsystem = GEditor ? GEditor->GetEditorSubsystem<UAssetEditorSubsystem>() : nullptr;
-	if (!Subsystem)
-	{
-		return TEXT("Error: no asset editor subsystem.");
-	}
-	const int32 Closed = Subsystem->CloseAllEditorsForAsset(Asset);
-	return FString::Printf(TEXT("OK: closed %d editor(s) of %s%s."), Closed, *Asset->GetName(),
-		Asset->GetPackage()->IsDirty() ? TEXT(" (the asset has unsaved changes)") : TEXT(""));
-}
+

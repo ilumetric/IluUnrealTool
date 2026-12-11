@@ -115,17 +115,6 @@ public:
 	static FString DisableLightmapUVs(UStaticMesh* Mesh);
 
 	/**
-	 * Sets the collision complexity of the mesh to Project Default (instead of e.g. "Use Complex Collision As Simple") and
-	 * rebuilds its physics data. Reports how many simple shapes the mesh has (0 = nothing for simple queries). Save afterwards.
-	 * Ставит сложность коллизии меша в Project Default (вместо, например, «Use Complex Collision As Simple») и пересобирает
-	 * физданные. В отчёте — сколько у меша простых форм (0 — простым запросам не за что зацепиться). После — сохранить.
-	 * @param Mesh The static mesh asset.
-	 * @return "OK: ..." or an error description.
-	 */
-	UFUNCTION(meta = (AICallable), Category = "IluMeshToolset")
-	static FString SetCollisionProjectDefault(UStaticMesh* Mesh);
-
-	/**
 	 * Deletes every LOD except LOD0, imported LODs included (useful for Nanite meshes). Closes the mesh editor if it is open
 	 * for this asset. Save afterwards.
 	 * Удаляет все LOD, кроме LOD0, включая импортные (удобно для Nanite-мешей). Закрывает открытый редактор этого меша.

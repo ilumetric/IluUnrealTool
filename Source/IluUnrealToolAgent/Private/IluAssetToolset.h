@@ -23,10 +23,10 @@ public:
 	 * Imports a file into the Content Browser with the default import settings and no dialog, like dragging it into the
 	 * Content Browser. A USD stage is imported through Interchange (static or skeletal meshes, Nanite assemblies,
 	 * materials, ...); one file may create several assets. The assets are not saved — save them afterwards
-	 * (AssetTools.save_assets).
+	 * (EditorToolset.AssetToolset.SaveAsset).
 	 * Импортирует файл в Content Browser с настройками по умолчанию и без диалога — как перетаскивание файла в Content
 	 * Browser. USD-сцена импортируется через Interchange (статические и скелетные меши, Nanite Assembly, материалы, ...);
-	 * из одного файла может получиться несколько ассетов. Ассеты не сохраняются — после сохранить (AssetTools.save_assets).
+	 * из одного файла может получиться несколько ассетов. Ассеты не сохраняются — после сохранить (EditorToolset.AssetToolset.SaveAsset).
 	 * @param SourceFile Absolute path to the file on disk (forward or back slashes).
 	 * @param DestinationPath Content Browser folder, e.g. /Game/Art/Trees.
 	 * @param DestinationName Asset name for single-asset imports; empty keeps the name from the file.

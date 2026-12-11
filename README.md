@@ -7,7 +7,7 @@ Editor toolkit for Unreal Engine with two sections: tools for the developer and 
 
 | | |
 |---|---|
-| Движок | Unreal Engine 5.8 (ветка `main`; другие версии — см. [версии](Docs/Versioning.md)) |
+| Движок | Unreal Engine 5.9 (ветка `main`; 5.8 — ветка `ue5.8`; другие версии — см. [версии](Docs/Versioning.md)) |
 | Платформа | Win64, только редактор (в сборку игры не попадает) |
 | Зависимость | `ToolsetRegistry` (Experimental, идёт с движком) — включается автоматически |
 
@@ -28,10 +28,8 @@ Editor toolkit for Unreal Engine with two sections: tools for the developer and 
 
 - `IluUnrealToolAgent.IluMeshToolset` — те же операции над статик-мешами плюс диагностика вертекс-колора, UV и топологии
   (острова, швы, жёсткие рёбра), запекание мешей акторов (в том числе динамических) в один статик-меш и экспорт в FBX/OBJ.
-- `IluUnrealToolAgent.IluMaterialToolset` — Named Reroute, размер Comment, ключи Linear Color Curve.
-- `IluUnrealToolAgent.IluBlueprintToolset` — Blueprint-энумы (создать, задать и прочитать элементы), смена типа переменной Blueprint,
-  метаданные переменных (подсказка, диапазон ползунка) и функций (Call In Editor, описание), порядок категорий в Details,
-  вызов функции объекта без параметров (кнопки Call In Editor).
+- `IluUnrealToolAgent.IluMaterialToolset` — Named Reroute, размер Comment.
+- `IluUnrealToolAgent.IluBlueprintToolset` — порядок категорий в Details, вызов функции объекта без параметров (кнопки Call In Editor).
 - `IluUnrealToolAgent.IluPCGToolset` — чтение и запись HLSL-кода нод Custom HLSL и ассетов PCG Compute Source,
   список и установка PCG-нод из плагинов, которых не видит штатный `PCGToolset`.
 - `IluUnrealToolAgent.IluAssetEditorToolset` — открытый редактор ассета без кликов: выделить ноды графа (в PCG / PVE —

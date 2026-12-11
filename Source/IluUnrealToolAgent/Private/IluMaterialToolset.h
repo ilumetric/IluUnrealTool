@@ -43,14 +43,4 @@ public:
 	UFUNCTION(meta = (AICallable), Category = "IluMaterialToolset")
 	static FString SetCommentBounds(UMaterialExpression* Comment, int32 X, int32 Y, int32 SizeX, int32 SizeY);
 
-	/**
-	 * Replaces all keys of a Linear Color Curve with evenly spaced colors over time 0..1 (atlases using it update).
-	 * Заменяет все ключи цветовой кривой (Linear Color Curve) цветами, равномерно по времени 0..1 (атласы обновятся).
-	 * @param Curve The CurveLinearColor asset.
-	 * @param Colors Colors in linear space, from time 0 to time 1 (at least 1).
-	 * @param bStepped True — flat color bands (constant keys at i/N); false — smooth linear gradient (keys at i/(N-1)).
-	 * @return "OK" or an error description.
-	 */
-	UFUNCTION(meta = (AICallable), Category = "IluMaterialToolset")
-	static FString SetLinearColorCurveKeys(UCurveLinearColor* Curve, const TArray<FLinearColor>& Colors, bool bStepped);
 };

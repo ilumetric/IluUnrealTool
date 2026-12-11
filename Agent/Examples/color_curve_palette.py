@@ -1,11 +1,7 @@
-# Example tool script: write sRGB hex palettes into Linear Color Curve assets and save them.
+# Example script: write sRGB hex palettes into Linear Color Curve assets and save them (UE 5.9+).
 # Run: Agent/Scripts/run.sh Agent/Examples/color_curve_palette.py (edit CURVES first).
-# Пример скрипта: записать палитры (sRGB hex) в ассеты Linear Color Curve и сохранить их.
+# Пример скрипта: записать палитры (sRGB hex) в ассеты Linear Color Curve и сохранить их (UE 5.9+).
 # Запуск: Agent/Scripts/run.sh Agent/Examples/color_curve_palette.py (сначала поправить CURVES).
-import json
-
-T = 'IluUnrealToolAgent.IluMaterialToolset.'
-A = 'editor_toolset.toolsets.asset.AssetTools.'
 
 # Curve asset path -> (sRGB hex colors from time 0 to 1, stepped bands or smooth gradient).
 # Путь ассета кривой -> (цвета sRGB hex от времени 0 к 1, ступеньки или плавный градиент).
@@ -25,12 +21,20 @@ def col(h):
     return {'r': lin(int(h[0:2], 16)), 'g': lin(int(h[2:4], 16)), 'b': lin(int(h[4:6], 16)), 'a': 1.0}
 
 
-def run():
-    res = {}
-    for path, (colors, stepped) in CURVES.items():
-        name = path.rsplit('/', 1)[1]
-        ref = {'refPath': path + '.' + name}
-        res[name] = execute_tool(T + 'SetLinearColorCurveKeys',
-                                 json.dumps({'curve': ref, 'colors': [col(c) for c in colors], 'bStepped': stepped}))['returnValue']
-    res['saved'] = execute_tool(A + 'save_assets', json.dumps({'asset_paths': list(CURVES.keys())}))['returnValue']
-    return res
+def stops(colors, stepped):
+    # Stepped: one constant key per band; smooth: linear keys spread over 0..1.
+    # Ступеньки: по одному ключу Constant на полосу; плавно: линейные ключи равномерно по 0..1.
+    n = len(colors)
+    if stepped:
+        return [{'time': i / n, 'color': col(c), 'interpMode': 'RCIM_Constant'} for i, c in enumerate(colors)]
+    return [{'time': i / max(n - 1, 1), 'color': col(c), 'interpMode': 'RCIM_Linear'} for i, c in enumerate(colors)]
+
+
+res = {}
+for path, (colors, stepped) in CURVES.items():
+    name = path.rsplit('/', 1)[1]
+    await call_tool('EditorToolset.CurveAtlasToolset.SetColorStops',
+                    gradient={'refPath': path + '.' + name}, stops=stops(colors, stepped))
+    await call_tool('EditorToolset.AssetToolset.SaveAsset', assetPath=path)
+    res[name] = len(colors)
+res

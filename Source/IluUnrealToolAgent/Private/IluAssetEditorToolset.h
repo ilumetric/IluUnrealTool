@@ -71,14 +71,4 @@ public:
 	UFUNCTION(meta = (AICallable), Category = "IluAssetEditorToolset")
 	static FString ExecuteEditorCommand(UObject* Asset, const FString& CommandContext, const FString& CommandName);
 
-	/**
-	 * Closes all editors open for the asset without a save prompt: unsaved changes stay in memory (the asset stays dirty),
-	 * save it first if needed (AssetTools.save_assets).
-	 * Закрывает все редакторы ассета без вопроса о сохранении: несохранённые правки остаются в памяти (ассет остаётся
-	 * изменённым), при нужде сначала сохранить.
-	 * @param Asset The asset whose editors to close.
-	 * @return "OK: ..." with the number of closed editors, or an error description.
-	 */
-	UFUNCTION(meta = (AICallable), Category = "IluAssetEditorToolset")
-	static FString CloseAssetEditor(UObject* Asset);
 };

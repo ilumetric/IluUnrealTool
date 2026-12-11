@@ -37,7 +37,7 @@ public:
 	/**
 	 * Replaces the kernel source of a Custom HLSL node (the body run per element) or the source of a PCG Compute Source
 	 * asset, as the HLSL Source Editor does: undoable, the graph is refreshed and recompiled. Shader errors show up when
-	 * the graph runs (PCGToolset.ExecuteGraphInstance). Save the graph or asset afterwards (AssetTools.save_assets).
+	 * the graph runs (PCGToolset.ExecuteGraphInstance). Save the graph or asset afterwards (EditorToolset.AssetToolset.SaveAsset).
 	 * Заменяет тело ядра ноды Custom HLSL (код на каждый элемент) или код ассета PCG Compute Source — как HLSL Source
 	 * Editor: с отменой, граф обновляется и перекомпилируется. Ошибки шейдера видны при запуске графа
 	 * (PCGToolset.ExecuteGraphInstance). После — сохранить граф или ассет.
@@ -50,7 +50,7 @@ public:
 
 	/**
 	 * Replaces the custom functions block of a Custom HLSL node (functions the kernel source may call), as the HLSL Source
-	 * Editor does: undoable, the graph is refreshed and recompiled. Save the graph afterwards (AssetTools.save_assets).
+	 * Editor does: undoable, the graph is refreshed and recompiled. Save the graph afterwards (EditorToolset.AssetToolset.SaveAsset).
 	 * Заменяет блок своих функций ноды Custom HLSL (функции, которые зовёт тело ядра) — как HLSL Source Editor: с отменой,
 	 * граф обновляется и перекомпилируется. После — сохранить граф.
 	 * @param Target The Custom HLSL node or its settings object.
@@ -75,7 +75,7 @@ public:
 
 	/**
 	 * Adds a node of any PCG settings class to a graph, undoable. Then set its parameters with PCGToolset.UpdateNode and
-	 * wire it with PCGToolset.ConnectNodePins as usual, and save the graph (AssetTools.save_assets).
+	 * wire it with PCGToolset.ConnectNodePins as usual, and save the graph (EditorToolset.AssetToolset.SaveAsset).
 	 * Добавляет в граф ноду любого класса настроек PCG, с отменой. Дальше как обычно: параметры — PCGToolset.UpdateNode,
 	 * связи — PCGToolset.ConnectNodePins, потом сохранить граф.
 	 * @param Graph The PCG graph asset.

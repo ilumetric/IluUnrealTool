@@ -5,6 +5,15 @@
 
 ## [Unreleased]
 
+### Удалено (UE 5.9: есть штатные инструменты; линия под 5.8 — ветка `ue5.8`)
+- `IluBlueprintToolset`: `CreateEnum`, `SetEnumEntries`, `GetEnumEntries` → `EditorToolset.UserDefinedEnumToolset`; `SetVariableType` →
+  `BlueprintToolset.ChangeVariableType`; `Set/GetVariableMetadata` → `SetVariableFlags` / `SetVariableTooltip`; `Set/GetFunctionMetadata` →
+  `Set/GetFunctionFlags`. Остались `Get/SetCategoryOrder` и `CallFunction`.
+- `IluMaterialToolset.SetLinearColorCurveKeys` → `EditorToolset.CurveAtlasToolset.SetColorStops`.
+- `IluMeshToolset.SetCollisionProjectDefault` → `EditorToolset.StaticMeshToolset.SetCollisionComplexity` (пункт меню Mesh Ops остался).
+- `IluAssetEditorToolset.CloseAssetEditor` → `EditorToolset.EditorAppToolset.CloseEditorForAsset`.
+- Инструкция агенту (`IluAgentSkill`) переведена на имена тулсетов UE 5.9.
+
 ### Исправлено
 - Сборка под UE 5.9: `UToolsetRegistrySubsystem` переехал в модуль `ToolsetRegistryEditor` — зависимость добавляется
   для 5.9 и новее, под 5.8 сборка прежняя (`IluUnrealToolAgent.Build.cs`).
