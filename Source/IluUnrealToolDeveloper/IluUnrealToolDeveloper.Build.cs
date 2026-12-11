@@ -19,6 +19,7 @@ public class IluUnrealToolDeveloper : ModuleRules
 			"Slate",
 			"SlateCore",
 			"UnrealEd",
+			"EditorSubsystem",
 			"LevelEditor",
 			"ToolMenus",
 			"EngineSettings",

@@ -4,12 +4,11 @@
 
 /**
  * Master switch for Unreal Canvas spatial annotations (UE 5.9+): when off, annotations are neither drawn nor clickable
- * in the level viewport. The engine plugin only hides the overlay and leaves the boxes clickable, so they block
- * selection of what is behind them. The switch is transient for the level (nothing is saved into actors) and
- * persistent as a setting (EditorPerProjectUserSettings).
+ * in the level viewport. Drawing is switched with the plugin's own overlay and label flags; the plugin leaves hidden
+ * boxes clickable, so their proxy meshes are also made non-selectable. Persistent as a setting (EditorPerProjectUserSettings).
  * Общий выключатель пространственных аннотаций Unreal Canvas (UE 5.9+): выключено — аннотации не рисуются и не ловят
- * клик во вьюпорте. Штатный плагин при скрытии убирает только картинку, коробки остаются кликабельными и перехватывают
- * выбор объектов за ними. В акторы ничего не записывается; сама настройка хранится в EditorPerProjectUserSettings.
+ * клик во вьюпорте. Отрисовка — штатными флагами заливки и подписей плагина; скрытые коробки плагин оставляет
+ * кликабельными, поэтому их прокси-меши заодно делаются невыбираемыми. Настройка хранится в EditorPerProjectUserSettings.
  */
 struct FIluAnnotationsTool
 {

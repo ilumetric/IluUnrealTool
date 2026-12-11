@@ -61,7 +61,7 @@ void FIluUnrealToolDeveloperModule::RegisterMenus()
 	// Play (см. FPlayWorldCommands::BuildToolbar в DebuggerCommands.cpp). Backplate рисуется
 	// только у обычных кнопок (Button): ToggleButton рендерится чекбоксом со своим фоном,
 	// поэтому подсветки «включено» у кнопок нет — режим виден по превью под курсором.
-	// Пилюля из трёх сегментов: Play Here (Left) → Place Actor (Center) → «⋮» (RightCombo).
+	// Пилюля: Play Here (Left) → Place Actor (Center) → Annotations (Center, если есть плагин) → «⋮» (RightCombo).
 	FToolMenuEntry Entry = FToolMenuEntry::InitToolBarButton(
 		"IluPlayHere",
 		FUIAction(
@@ -94,6 +94,30 @@ void FIluUnrealToolDeveloperModule::RegisterMenus()
 	);
 	PlaceActorEntry.StyleNameOverride = FName("Toolbar.BackplateCenter");
 	Section.AddEntry(PlaceActorEntry);
+
+	// Кнопка-выключатель аннотаций Unreal Canvas (глаз): только если плагин загружен (UE 5.9+).
+	// Иконка показывает текущее состояние — у Button с Backplate нет подсветки «включено».
+	if (FIluAnnotationsTool::IsAvailable())
+	{
+		FToolMenuEntry AnnotationsEntry = FToolMenuEntry::InitToolBarButton(
+			"IluAnnotationsVisible",
+			FUIAction(FExecuteAction::CreateLambda([]()
+			{
+				FIluAnnotationsTool::SetVisible(!FIluAnnotationsTool::GetVisible());
+			})),
+			LOCTEXT("AnnotationsButtonLabel", "Annotations"),
+			LOCTEXT("AnnotationsButtonTooltip",
+				"Show or hide Unreal Canvas spatial annotations. Hidden — they are neither drawn nor clickable, objects behind them can be selected. Remembered per project.\n"
+				"Показать или скрыть пространственные аннотации Unreal Canvas. Скрыты — не рисуются и не ловят клик, объекты за ними выбираются. Запоминается для проекта."),
+			TAttribute<FSlateIcon>::CreateLambda([]()
+			{
+				return FSlateIcon(FAppStyle::GetAppStyleSetName(), FIluAnnotationsTool::GetVisible() ? "Icons.Visible" : "Icons.Hidden");
+			}),
+			EUserInterfaceActionType::Button
+		);
+		AnnotationsEntry.StyleNameOverride = FName("Toolbar.BackplateCenter");
+		Section.AddEntry(AnnotationsEntry);
+	}
 
 	// Кнопка «...» — подпанель настроек инструментов. Иконку не задаём:
 	// три точки — это DownArrowImage стиля BackplateRightCombo (как у штатного PIECombo).
@@ -308,8 +332,8 @@ TSharedRef<SWidget> FIluUnrealToolDeveloperModule::MakeToolOptionsMenu()
 		MenuBuilder.AddMenuEntry(
 			LOCTEXT("AnnotationsVisibleLabel", "Show annotations"),
 			LOCTEXT("AnnotationsVisibleTooltip",
-				"Unreal Canvas spatial annotations in the level viewport. Off — they are neither drawn nor clickable (objects behind them can be selected) and the plugin's own annotation list is empty. Remembered per project.\n"
-				"Пространственные аннотации Unreal Canvas во вьюпорте уровня. Выключено — не рисуются и не ловят клик (объекты за ними выбираются), штатный список аннотаций при этом пуст. Запоминается для проекта."),
+				"Unreal Canvas spatial annotations in the level viewport. Off — they are neither drawn nor clickable (objects behind them can be selected). Remembered per project.\n"
+				"Пространственные аннотации Unreal Canvas во вьюпорте уровня. Выключено — не рисуются и не ловят клик (объекты за ними выбираются). Запоминается для проекта."),
 			FSlateIcon(),
 			FUIAction(
 				FExecuteAction::CreateLambda([]()
