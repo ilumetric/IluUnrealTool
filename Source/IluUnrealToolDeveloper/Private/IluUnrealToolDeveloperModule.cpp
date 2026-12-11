@@ -1,4 +1,5 @@
 #include "IluUnrealToolDeveloperModule.h"
+#include "IluAnnotationsTool.h"
 #include "IluCategoryOrderCustomization.h"
 #include "IluMeshOpsMenu.h"
 #include "IluPlaceActorTool.h"
@@ -24,11 +25,13 @@ void FIluUnrealToolDeveloperModule::StartupModule()
 {
 	FIluUnrealToolStyle::Initialize();
 	FIluCategoryOrderCustomization::Startup();
+	FIluAnnotationsTool::Startup();
 	UToolMenus::RegisterStartupCallback(FSimpleMulticastDelegate::FDelegate::CreateRaw(this, &FIluUnrealToolDeveloperModule::RegisterMenus));
 }
 
 void FIluUnrealToolDeveloperModule::ShutdownModule()
 {
+	FIluAnnotationsTool::Shutdown();
 	FIluCategoryOrderCustomization::Shutdown();
 	if (PlayHereTool.IsValid())
 	{
@@ -297,6 +300,28 @@ TSharedRef<SWidget> FIluUnrealToolDeveloperModule::MakeToolOptionsMenu()
 		LOCTEXT("SkyClassLabel", "Sky class"));
 
 	MenuBuilder.EndSection();
+
+	// Общий выключатель аннотаций Unreal Canvas — только если плагин загружен (UE 5.9+).
+	if (FIluAnnotationsTool::IsAvailable())
+	{
+		MenuBuilder.BeginSection("IluAnnotationsOptions", LOCTEXT("AnnotationsOptionsSection", "Annotations"));
+		MenuBuilder.AddMenuEntry(
+			LOCTEXT("AnnotationsVisibleLabel", "Show annotations"),
+			LOCTEXT("AnnotationsVisibleTooltip",
+				"Unreal Canvas spatial annotations in the level viewport. Off — they are neither drawn nor clickable (objects behind them can be selected) and the plugin's own annotation list is empty. Remembered per project.\n"
+				"Пространственные аннотации Unreal Canvas во вьюпорте уровня. Выключено — не рисуются и не ловят клик (объекты за ними выбираются), штатный список аннотаций при этом пуст. Запоминается для проекта."),
+			FSlateIcon(),
+			FUIAction(
+				FExecuteAction::CreateLambda([]()
+				{
+					FIluAnnotationsTool::SetVisible(!FIluAnnotationsTool::GetVisible());
+				}),
+				FCanExecuteAction(),
+				FIsActionChecked::CreateLambda([]() { return FIluAnnotationsTool::GetVisible(); })),
+			NAME_None,
+			EUserInterfaceActionType::ToggleButton);
+		MenuBuilder.EndSection();
+	}
 
 	FIluMeshOpsMenu::AddSection(MenuBuilder);
 	return MenuBuilder.MakeWidget();

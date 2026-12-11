@@ -19,6 +19,9 @@
   для 5.9 и новее, под 5.8 сборка прежняя (`IluUnrealToolAgent.Build.cs`).
 
 ### Добавлено
+- **Show annotations** в «⋮» → Annotations (UE 5.9+, только при загруженном плагине Unreal Canvas Annotations): общий выключатель
+  пространственных аннотаций. Выключено — не рисуются и не ловят клик во вьюпорте (штатное скрытие убирает только картинку,
+  коробки продолжают перехватывать выбор). В акторы ничего не пишется, настройка запоминается для проекта (`IluAnnotationsTool`).
 - Панель Details акторов-блюпринтов соблюдает порядок категорий блюпринта и для разделов с кнопками Call In Editor:
   такие разделы встают сразу после Transform, а не ниже Lighting (`IluCategoryOrderCustomization`, модуль Developer).
 - `IluBlueprintToolset.SetCategoryOrder` / `GetCategoryOrder` — порядок категорий Blueprint (поднять раздел настроек актора
